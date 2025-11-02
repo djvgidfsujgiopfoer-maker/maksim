@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Тапай персонажа</title>
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background: url('background.jpg') no-repeat center bottom;
+  background-size: cover;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+body, #character { touch-action: manipulation; }
+
+#gameWrap {
+  position: relative;
+  width: 90vw;
+  max-width: 400px;
+  height: 100vh;
+  text-align: center;
+  overflow: visible;
+}
+
+/* Счётчик */
+#counter {
+  position: absolute;
+  bottom: calc(160px + 34vh + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  pointer-events: none;
+  z-index: 20;
+  white-space: nowrap;
+  transition: opacity 0.3s ease;
+}
+@media (max-width: 768px) {
+  /* На телефонах поднимаем счётчик чуть выше */
+  #counter {
+    bottom: calc(140px + 60vh + 8px);
+  }
+}
+#counter img { height: clamp(100px,10vw,70px); width: auto; vertical-align: middle; }
+#counterNumber { font-weight: bold; font-size: clamp(20px,6vw,40px); color: #3c9c44; text-shadow:2px 2px 4px rgba(0,0,0,0.4); line-height:1; transform:translateY(-2px); }
+
+/* Персонаж */
+#characterWrapper {
+  position: absolute;
+  bottom: 125px;
+  left: 50%;
+  transform: translateX(-50%) scale(1);
+  transform-origin: center bottom;
+  width: 90%;
+  max-width: 320px;
+  height: clamp(220px, 34vh, 320px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform 0.12s ease, opacity 0.3s ease;
+  z-index: 10;
+}
+#character {
+  display:block;
+  width:100%;
+  height:auto;
+  cursor:pointer;
+  -webkit-user-drag:none;
+  user-drag:none;
+}
+
+/* Главное меню */
+#gameMenu {
+  display:flex;
+  justify-content:center;
+  height:120px;
+  border-radius:10px;
+  overflow:hidden;
+  box-shadow:0 2px 6px rgba(0,0,0,0.3);
+  z-index:50;
+  position: fixed;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:12px;
+  width:90vw;
+  max-width:420px;
+  background-color:#27792e;
+}
+.menuBtn { flex:1; background-color:#1c441f; color:#fff; font-weight:bold; font-size:clamp(20px,5vw,28px); padding:25px 0; border:none; cursor:pointer; transition: background-color 0.2s ease, transform 0.1s ease; }
+.menuBtn:not(:last-child) { border-right:1px solid rgba(255,255,255,0.3); }
+.menuBtn:hover { background-color:#2e8c34; transform: scale(1.02); }
+
+/* Эффект + */
+.coin { position:absolute; font-size:clamp(14px,4vw,24px); font-weight:bold; color:rgb(0,255,76); pointer-events:none; animation:coinAnim 0.8s forwards; text-shadow:0 1px 2px rgba(0,0,0,0.3); white-space:nowrap; z-index:999; }
+@keyframes coinAnim { 0%{opacity:1; transform:translateY(0) scale(1);} 40%{transform:translateY(-26px) scale(1.4);} 80%{transform:translateY(-48px) scale(1.1); opacity:0.6;} 100%{transform:translateY(-70px) scale(0.6); opacity:0;} }
+
+/* Загрузочный экран */
+#loader { position:fixed; top:0; left:0; width:100vw; height:100vh; background:#000; display:flex; justify-content:center; align-items:center; z-index:9999; overflow:hidden; }
+#loader video {height:100%; width:auto; object-fit:contain; }
+.hidden { display:none; }
+
+/* Вкладка улучшений и AirDrop */
+#upgrade-screen, #airdrop-screen {
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:calc(100% - 120px);
+  display:none;
+  flex-direction:column;
+  justify-content:flex-start;
+  align-items:center;
+  z-index:30;
+  background: rgba(0,0,0,0.3);
+  opacity:0;
+  transition: opacity 0.3s ease;
+}
+#upgrade-screen.active, #airdrop-screen.active { display:flex; opacity:1; }
+
+/* Вкладки улучшений */
+#upgrade-tabs { display:flex; justify-content:center; margin-top:60px; margin-bottom:40px; gap:20px; }
+.upgrade-tab { background-color:#1c441f; color:#fff; font-weight:bold; font-size:clamp(16px,4vw,24px); padding:14px 28px; border-radius:10px; cursor:pointer; transition:background-color 0.2s ease, transform 0.1s ease; border:none; }
+.upgrade-tab.active { background-color:#3da64b; }
+.upgrade-tab:hover { background-color:#2e8c34; transform:scale(1.05); }
+
+/* Контент вкладок */
+.upgrade-content { display:none; flex-direction:column; align-items:center; justify-content:center; flex-grow:1; opacity:0; transition: opacity 0.3s ease; }
+.upgrade-content.active { display:flex; opacity:1; }
+.upgrade-btn { padding:20px 100px; font-size:clamp(18px,5vw,28px); cursor:pointer; border:none; border-radius:20px; background-color:#2e8c34; color:#fff; font-weight:bold; box-shadow:0 4px 8px rgba(0,0,0,0.3); transition:transform 0.1s ease, background-color 0.2s ease; margin-top:15px; }
+
+/* Персонажи */
+#charSelect { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:6px; width:100%; }
+.char-choice { width:140px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }
+.char-choice img { width:120px; height:120px; object-fit:contain; border-radius:10px; border:3px solid transparent; background:rgba(0,0,0,0.18); display:block; }
+.char-choice.active img { border:3px solid #3da64b; box-shadow:0 6px 18px rgba(0,0,0,0.35); }
+.char-choice p { color:#fff; font-size:16px; font-weight:700; margin:8px 0 0 0; }
+
+/* Сообщение */
+#upgrade-msg { position:absolute; top:10%; left:50%; transform:translateX(-50%); background:rgba(50,150,60,0.9); color:#fff; font-size:clamp(18px,5vw,26px); padding:12px 24px; border-radius:10px; z-index:300; pointer-events:none; opacity:0; transition:opacity 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <video autoplay muted playsinline>
+    <source src="pivko.mp4" type="video/mp4">
+  </video>
+</div>
+
+<div id="gameWrap">
+  <div id="counter">
+    <img src="govno.png" alt="Свинкойнов" id="counterText">
+    <span id="counterNumber">0</span>
+  </div>
+
+  <div id="characterWrapper">
+    <img id="character" src="obichni.png" alt="Персонаж">
+  </div>
+
+  <div id="upgrade-screen">
+    <div id="upgrade-tabs">
+      <button class="upgrade-tab active" data-target="profit">Прибыль за тап</button>
+      <button class="upgrade-tab" data-target="character">Персонаж</button>
+    </div>
+    <div id="upgrade-profit" class="upgrade-content active"></div>
+    <div id="upgrade-character" class="upgrade-content">
+      <p style="font-size:22px; color:#fff;">Выбери персонажа:</p>
+      <div id="charSelect">
+        <div class="char-choice" data-char="barsuk">
+          <img src="obichni.png" alt="Барсук">
+          <p>Барсук</p>
+        </div>
+        <div class="char-choice" data-char="maksvin">
+          <img src="maksvin.png" alt="Максвин">
+          <p>Максвин</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="airdrop-screen"></div>
+
+  <div id="gameMenu">
+    <button class="menuBtn">Улучшения</button>
+    <button class="menuBtn">Майнинг</button>
+    <button class="menuBtn">Аирдроп</button>
+  </div>
+
+  <div id="upgrade-msg" class="hidden"></div>
+</div>
+
+<script>
+(function(){
+const ch=document.getElementById('character');
+const wrapper=document.getElementById('characterWrapper');
+const counter=document.getElementById('counter');
+const counterNumber=document.getElementById('counterNumber');
+const loader=document.getElementById('loader');
+const menuBtns=document.querySelectorAll('.menuBtn');
+const upgradeScreen=document.getElementById('upgrade-screen');
+const airdropScreen=document.getElementById('airdrop-screen');
+const upgradeMsg=document.getElementById('upgrade-msg');
+const upgradeTabs=document.querySelectorAll('.upgrade-tab');
+const upgradeContents=document.querySelectorAll('.upgrade-content');
+const charChoices=Array.from(document.querySelectorAll('.char-choice'));
+
+let score=parseInt(localStorage.getItem('svinkoini'))||0;
+let multiplier=parseInt(localStorage.getItem('multiplier'))||1;
+let currentCharacter=localStorage.getItem('character')||'barsuk';
+counterNumber.textContent=score;
+
+const normal='obichni.png';
+const press='jmy.png';
+const bgMusic=new Audio('mellroy.mp3'); bgMusic.loop=true; bgMusic.volume=0.5;
+let bgMusicStarted=false;
+function startMusicOnce(){ if(!bgMusicStarted){ bgMusic.play().catch(()=>{}); bgMusicStarted=true; } }
+
+function createPlus(x,y,amount){
+  const el=document.createElement('div');
+  el.className='coin';
+  el.textContent='+'+amount;
+  const rect=wrapper.getBoundingClientRect();
+  el.style.left=x-rect.left + (Math.random()-0.5)*40 +'px';
+  el.style.top=y-rect.top + (Math.random()-0.5)*20 +'px';
+  wrapper.appendChild(el);
+  setTimeout(()=>{ if(el.parentNode) el.remove(); },800);
+}
+
+function doTap(x,y,times){
+  if(!times||times<1)times=1;
+  for(let i=0;i<times;i++){ score+=multiplier; createPlus(x,y,multiplier); }
+  localStorage.setItem('svinkoini',score);
+  counterNumber.textContent=score;
+  wrapper.style.transform='translateX(-50%) scale(1.08)';
+  if(currentCharacter==='barsuk'){ ch.src=press; setTimeout(()=>{ wrapper.style.transform='translateX(-50%) scale(1)'; ch.src=normal; },140);}
+  else{ setTimeout(()=>{ wrapper.style.transform='translateX(-50%) scale(1)'; },140);}
+  startMusicOnce();
+}
+
+function showUpgradeMsg(text){
+  upgradeMsg.textContent=text;
+  upgradeMsg.classList.remove('hidden');
+  upgradeMsg.style.opacity=1;
+  setTimeout(()=>{ upgradeMsg.style.opacity=0; setTimeout(()=>upgradeMsg.classList.add('hidden'),300); },1500);
+}
+
+upgradeTabs.forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    upgradeTabs.forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const target=tab.dataset.target;
+    upgradeContents.forEach(c=>c.classList.remove('active'));
+    document.getElementById('upgrade-'+target).classList.add('active');
+  });
+});
+
+// Главное меню
+menuBtns[0].addEventListener('click',()=>{
+  upgradeScreen.style.display='flex'; upgradeScreen.classList.add('active');
+  airdropScreen.style.display='none';
+  wrapper.style.opacity=0; counterNumber.parentNode.style.opacity=0;
+});
+menuBtns[1].addEventListener('click',()=>{
+  upgradeScreen.style.display='none';
+  airdropScreen.style.display='none';
+  wrapper.style.opacity=1; counterNumber.parentNode.style.opacity=1;
+});
+menuBtns[2].addEventListener('click',()=>{
+  airdropScreen.style.display='flex';
+  upgradeScreen.style.display='none';
+  wrapper.style.opacity=0; counterNumber.parentNode.style.opacity=0;
+});
+
+// === Улучшения до x10 ===
+const upgradeContainer=document.getElementById('upgrade-profit');
+upgradeContainer.innerHTML=`<button id="upgrade-btn" class="upgrade-btn">Улучшить до x2</button>`;
+const upgradeBtn=document.getElementById('upgrade-btn');
+
+function nextUpgradeCost(mult){ return 1000*mult; }
+
+function updateUpgradeButton(){
+  if(multiplier>=10){
+    upgradeBtn.textContent='Максимальное улучшение достигнуто';
+    upgradeBtn.disabled=true;
+    upgradeBtn.style.backgroundColor='#555';
+    return;
+  }
+  const next=multiplier+1;
+  const cost=nextUpgradeCost(multiplier);
+  upgradeBtn.textContent=`Купить улучшение до x${next} за ${cost} 🐷`;
+}
+
+upgradeBtn.addEventListener('click',()=>{
+  const cost=nextUpgradeCost(multiplier);
+  if(score>=cost){score-=cost;
+    multiplier+=1;
+    localStorage.setItem('multiplier',multiplier);
+    localStorage.setItem('svinkoini',score);
+    counterNumber.textContent=score;
+    showUpgradeMsg(`Куплено! Теперь 1 тап = ${multiplier} свинкойн(ов)`);
+    updateUpgradeButton();
+  } else {
+    showUpgradeMsg('Недостаточно свинкойнов!');
+  }
+});
+updateUpgradeButton();
+
+// === Персонажи и позиция счётчика ===
+function updateCharacterView(){
+  charChoices.forEach(c=>c.classList.toggle('active',c.dataset.char===currentCharacter));
+  ch.src=currentCharacter==='barsuk'?normal:'maksvin.png';
+  updateCounterPosition();
+}
+
+function updateCounterPosition(){
+  const isMobile = window.innerWidth < 768; // проверяем телефон
+  if(currentCharacter === 'barsuk') {
+    // на телефонах поднимаем чуть выше
+    counter.style.bottom = isMobile
+      ? 'calc(160px + 60vh + 8px)'  // повыше для мобильных
+      : 'calc(160px + 50vh + 8px)'; // норм для ПК
+  } else {
+    counter.style.bottom = isMobile
+      ? 'calc(140px + 36vh + 8px)'  // чуть выше на мобилке
+      : 'calc(140px + 34vh + 8px)'; // норм для ПК
+  }
+}
+
+charChoices.forEach(c=>{
+  c.addEventListener('click',()=>{
+    currentCharacter=c.dataset.char;
+    localStorage.setItem('character',currentCharacter);
+    updateCharacterView();
+    showUpgradeMsg('Выбран персонаж: '+(currentCharacter==='barsuk'?'Барсук':'Максвин'));
+  });
+});
+updateCharacterView();
+
+// Тап
+function pointerHandler(e){
+  const x=e.clientX!==undefined?e.clientX:e.touches[0].clientX;
+  const y=e.clientY!==undefined?e.clientY:e.touches[0].clientY;
+  doTap(x,y,1);
+  if(e.preventDefault) e.preventDefault();
+}
+ch.addEventListener('pointerdown',pointerHandler);
+ch.addEventListener('touchstart',pointerHandler,{passive:false});
+
+// Лоадер
+window.addEventListener('load',()=>{ setTimeout(()=>{ loader.style.display='none'; },4000); });
+})();
+</script>
+
+</body>
+</html>
